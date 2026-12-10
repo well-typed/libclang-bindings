@@ -50,6 +50,13 @@ testExamples =
         , ( "clang version 20.1.4 (https://github.com/llvm/llvm-project ec28b8f9cc7f2ac187d8a617a6d08d5e56f9120e)"
           , ClangVersion (20, 1, 4)
           )
+          -- Configured when cross-compiling
+        , ( "19.1.7"
+          , ClangVersion (19, 1, 7)
+          )
+        , ( "21.1.0git"
+          , ClangVersion (21, 1, 0)
+          )
         ]
 
 

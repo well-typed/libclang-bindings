@@ -34,6 +34,12 @@ import Version_libclang_bindings qualified
 -------------------------------------------------------------------------------}
 
 -- | Version of @libclang@ linked at compile-time (string)
+--
+-- When cross-compiling, the configure script cannot run a program linked
+-- against @libclang@ to query the version.  It then takes the version from
+-- the LLVM headers or from @llvm-config@, and the string is just the version
+-- number, such as @19.1.7@, unchecked against the library.  See the
+-- Cross-compiling section of the manual.
 compileTimeClangVersionString :: Text
 compileTimeClangVersionString =
     Version_libclang_bindings.clangVersionCompileTime
