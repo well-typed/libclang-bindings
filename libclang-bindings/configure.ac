@@ -257,23 +257,55 @@ AC_CHECK_LIB(
 dnl Get the version of the linked libclang shared library.  The version string
 dnl is substituted into a generated Haskell module to provide the "compile-time"
 dnl version.
+dnl
+dnl When cross-compiling, we cannot run a program linked against the libclang
+dnl shared library.  Use, in order:
+dnl 1. the LLVM_VERSION_* macros of llvm/Config/llvm-config.h, which
+dnl    AC_COMPUTE_INT determines by compiling only; the llvm-config check below
+dnl    compares them with the llvm-config version, which comes from a program
+dnl    of the build platform
+dnl 2. the llvm-config version when using llvm-config
+dnl 3. fail
 AC_MSG_CHECKING([libclang version])
-AC_LINK_IFELSE(
-  [AC_LANG_PROGRAM(
-    [[
-      #include <clang-c/Index.h>
-      #include <stdio.h>
-    ]],
-    [[
-      CXString cxstring = clang_getClangVersion();
-      printf("%s\n", clang_getCString(cxstring));
-      clang_disposeString(cxstring);
-    ]]
-  )],
-  [wt_libclang_version=$(./conftest$EXEEXT)],
-  [AC_MSG_FAILURE([Unable to determine libclang version])]
-)
-AC_MSG_RESULT($wt_libclang_version)
+if test "$cross_compiling" = yes ; then
+  wt_llvm_config_h='#include <llvm/Config/llvm-config.h>'
+  AC_COMPUTE_INT(
+    [wt_llvm_h_major], [LLVM_VERSION_MAJOR], [$wt_llvm_config_h], [wt_llvm_h_major='']
+  )
+  AC_COMPUTE_INT(
+    [wt_llvm_h_minor], [LLVM_VERSION_MINOR], [$wt_llvm_config_h], [wt_llvm_h_minor='']
+  )
+  AC_COMPUTE_INT(
+    [wt_llvm_h_patch], [LLVM_VERSION_PATCH], [$wt_llvm_config_h], [wt_llvm_h_patch='']
+  )
+  if test -n "$wt_llvm_h_major" && test -n "$wt_llvm_h_minor" && test -n "$wt_llvm_h_patch" ; then
+    wt_libclang_version="$wt_llvm_h_major.$wt_llvm_h_minor.$wt_llvm_h_patch"
+    AC_MSG_RESULT([$wt_libclang_version (cross-compiling, from llvm/Config/llvm-config.h)])
+  elif test -n "$wt_llvm_config_version" ; then
+    wt_libclang_version="$wt_llvm_config_version"
+    AC_MSG_RESULT([$wt_libclang_version (cross-compiling, from llvm-config)])
+  else
+    AC_MSG_RESULT([unknown])
+    AC_MSG_ERROR([cannot determine the libclang version when cross-compiling: the LLVM_VERSION_* macros of llvm/Config/llvm-config.h are not available, and llvm-config is not used (see config.log)])
+  fi
+else
+  AC_LINK_IFELSE(
+    [AC_LANG_PROGRAM(
+      [[
+        #include <clang-c/Index.h>
+        #include <stdio.h>
+      ]],
+      [[
+        CXString cxstring = clang_getClangVersion();
+        printf("%s\n", clang_getCString(cxstring));
+        clang_disposeString(cxstring);
+      ]]
+    )],
+    [wt_libclang_version=$(./conftest$EXEEXT)],
+    [AC_MSG_FAILURE([Unable to determine libclang version])]
+  )
+  AC_MSG_RESULT($wt_libclang_version)
+fi
 AC_SUBST(
   [LIBCLANG_VERSION_STRING],
   ["$(echo ${wt_libclang_version} | sed 's/\"/\\\"/g')"]
@@ -299,7 +331,7 @@ dnl Check that libclang version matches llvm-config version when using
 dnl llvm-config
 if test -n "$wt_llvm_config_version" ; then
   if test "$wt_libclang_major" -ne "$wt_llvm_config_major" -o "$wt_libclang_minor" -ne "$wt_llvm_config_minor" -o "$wt_libclang_patch" -ne "$wt_llvm_config_patch" ; then
-    AC_MSG_FAILURE([libclang and llvm-config versions do not match])
+    AC_MSG_FAILURE([libclang version $wt_libclang_major.$wt_libclang_minor.$wt_libclang_patch and llvm-config version $wt_llvm_config_major.$wt_llvm_config_minor.$wt_llvm_config_patch do not match])
   fi
 fi
 
