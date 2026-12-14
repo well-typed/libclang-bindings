@@ -10,6 +10,16 @@
 
 ### Bug fixes
 
+* Support cross-compilation: the configure script no longer runs a program
+  linked against `libclang` to determine its version when cross-compiling. It
+  takes the version from the `llvm/Config/llvm-config.h` header, or else from
+  `llvm-config --version`, and fails if the two differ. See the manual,
+  [Cross compilation is still failing due to `conftest` (#94)][issue-94] and
+  [Determine the libclang version when cross-compiling (PR #95)][pr-95].
+
+[issue-94]: https://github.com/well-typed/libclang-bindings/issues/94
+[pr-95]: https://github.com/well-typed/libclang-bindings/pull/95
+
 ## 0.2.0.0 -- 2026-10-06
 
 ### Breaking changes

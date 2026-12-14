@@ -27,6 +27,8 @@ runs:
   # newer versions come from apt.llvm.org (its noble repo covers >= 17, used here
   # for >= 20). Both sources install to /usr/lib/llvm-N with an unversioned bin/
   # (clang, llvm-config), so the environment setup is uniform.
+  #
+  # This requires noble; see `ubuntu_version` in the workflows.
   - name: Install LLVM/Clang (Linux)
     shell: bash
     if: ${{ runner.os == 'Linux' }}

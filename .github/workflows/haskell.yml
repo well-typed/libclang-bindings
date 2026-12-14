@@ -10,6 +10,11 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+env:
+  # TODO: use ubuntu-latest (i.e., ubuntu-26.04) once the setup-llvm action
+  # supports it: Ubuntu 26.04's repositories lack clang/llvm 14-16.
+  ubuntu_version: "ubuntu-24.04"
+
 jobs:
   setup-matrix:
     name: Setup matrix
@@ -28,10 +33,10 @@ jobs:
       if: ${{ github.event_name == 'pull_request' }}
       run: |
         { echo 'MATRIX_COMBINATIONS<<EOF'
-          echo '{"runner": "ubuntu-latest", "ghc": "9.4", "llvm": "15"},'
-          echo '{"runner": "ubuntu-latest", "ghc": "9.4", "llvm": "23"},'
-          echo '{"runner": "macos-latest" , "ghc": "9.4", "llvm": "14"},'
-          echo '{"runner": "macos-latest" , "ghc": "9.4", "llvm": "23"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.4", "llvm": "15"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.4", "llvm": "23"},'
+          echo '{"runner": "macos-latest"             , "ghc": "9.4", "llvm": "14"},'
+          echo '{"runner": "macos-latest"             , "ghc": "9.4", "llvm": "23"},'
           echo EOF
         } >> "$GITHUB_ENV"
 
@@ -39,24 +44,24 @@ jobs:
       if: ${{ github.event_name != 'pull_request' }}
       run: |
         { echo 'MATRIX_COMBINATIONS<<EOF'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.4", "llvm": "15"},'
-          echo '{"runner": "macos-latest"  , "ghc": "9.4", "llvm": "14"},'
-          echo '{"runner": "macos-latest"  , "ghc": "9.4", "llvm": "23"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.4", "llvm": "15"},'
+          echo '{"runner": "macos-latest"             , "ghc": "9.4", "llvm": "14"},'
+          echo '{"runner": "macos-latest"             , "ghc": "9.4", "llvm": "23"},'
           # Vary LLVM version from 14 to 23.
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.4", "llvm": "14"},'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.4", "llvm": "16"},'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.4", "llvm": "18"},'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.4", "llvm": "20"},'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.4", "llvm": "21"},'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.4", "llvm": "22"},'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.4", "llvm": "23"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.4", "llvm": "14"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.4", "llvm": "16"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.4", "llvm": "18"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.4", "llvm": "20"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.4", "llvm": "21"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.4", "llvm": "22"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.4", "llvm": "23"},'
           # Vary GHC version from 9.2 to 9.14.
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.2", "llvm": "14"},'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.6", "llvm": "14"},'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.8", "llvm": "14"},'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.10", "llvm": "14"},'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.12", "llvm": "14"},'
-          echo '{"runner": "ubuntu-latest" , "ghc": "9.14", "llvm": "14"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.2", "llvm": "14"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.6", "llvm": "14"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.8", "llvm": "14"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.10", "llvm": "14"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.12", "llvm": "14"},'
+          echo '{"runner": "${{ env.ubuntu_version }}", "ghc": "9.14", "llvm": "14"},'
           echo EOF
         } >> "$GITHUB_ENV"
 

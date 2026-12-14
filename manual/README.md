@@ -10,6 +10,7 @@ can be used independently.
 * [Configuration][t:configuration]
     * [Using `llvm-config`][t:using-llvm-config]
     * [Using `LLVM_PATH`][t:using-llvm-path]
+    * [Cross-compiling][t:cross-compiling]
     * [Linking overview][t:linking-overview]
     * [Cabal store cache issue][t:cabal-store-cache-issue]
     * [Cabal dependency linking issue][t:cabal-dependency-linking-issue]
@@ -117,6 +118,41 @@ not just during configuration.
 
 > [!NOTE]
 > `llvm-config` is available in all development environments that we test with.
+
+### Cross-compiling
+[t:cross-compiling]: #cross-compiling
+
+When cross-compiling, `llvm-config` or `LLVM_PATH` must describe the
+LLVM/Clang installation of the target platform: the configure script uses its
+include and library directories to compile and link against the target
+`libclang`.
+
+The configure script runs `llvm-config`, so it must be a program of the build
+platform: the `llvm-config` of a target installation cannot run there. Provide
+an `llvm-config`, such as a wrapper script, that runs on the build platform and
+reports the target installation for `--includedir`, `--libdir` and
+`--version`.
+
+When not cross-compiling, the configure script determines the `libclang`
+version by running a program linked against the `libclang` shared library.
+When cross-compiling, it cannot run that program, so it takes the version
+from:
+
+1. the `LLVM_VERSION_MAJOR`, `LLVM_VERSION_MINOR` and `LLVM_VERSION_PATCH`
+   macros of the `llvm/Config/llvm-config.h` header, which it reads by
+   compiling only;
+2. `llvm-config --version`, when using `llvm-config`.
+
+Otherwise, configuration fails. The C compiler looks up the header in the
+include directory of the LLVM/Clang installation first, then on its own
+include path. When using `llvm-config`, configuration fails if the header
+version and `llvm-config --version` differ. Either way, the version must be
+that of the target `libclang`: the configure script cannot check it against
+the library.
+
+The compile-time version (`Clang.Version`) is then the configured version,
+such as `19.1.7`, instead of the full version string that `libclang` reports,
+such as `clang version 19.1.7 (...)`.
 
 ### Linking overview
 [t:linking-overview]: #linking-overview
