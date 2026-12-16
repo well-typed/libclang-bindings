@@ -8,6 +8,7 @@
 
 * Support `clang_getFileSize`, a variant of `clang_getFileContents` that gets
   only the file size (in number of bytes). See [PR #96][pr-96].
+* Support `clang_getLocationForOffset`. See [PR #96][pr-96].
 
 [pr-96]: https://github.com/well-typed/libclang-bindings/pull/96
 

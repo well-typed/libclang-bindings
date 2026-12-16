@@ -213,6 +213,7 @@ module Clang.LowLevel.Core (
   , clang_isBeforeInTranslationUnit
   , clang_getFileLocation
   , clang_getLocation
+  , clang_getLocationForOffset
   , clang_getRange
   , clang_getFile
   , clang_Location_isFromMainFile
@@ -1956,6 +1957,19 @@ clang_getLocation ::
   -> m CXSourceLocation
 clang_getLocation unit file line col = liftIO $
     preallocate_ $ wrap_getLocation unit file line col
+
+-- | Retrieves the source location associated with a given file/line/column in a
+-- particular translation unit. 
+--
+-- <https://clang.llvm.org/doxygen/group__CINDEX.html#gab6f5b1cc0761131ccfd1dc8cdca1f6d8>
+clang_getLocationForOffset ::
+     MonadIO m
+  => CXTranslationUnit
+  -> CXFile
+  -> CUInt   -- ^ Offset
+  -> m CXSourceLocation
+clang_getLocationForOffset unit file offset = liftIO $
+    preallocate_ $ wrap_getLocationForOffset unit file offset
 
 -- | Retrieve a source range given the beginning and ending source locations.
 --

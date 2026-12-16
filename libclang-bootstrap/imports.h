@@ -11,7 +11,7 @@ void                clang_disposeIndex (CXIndex index);
 CXFile              clang_getFile (CXTranslationUnit tu, const char * file_name);
 const char *        clang_getFileContents (CXTranslationUnit tu, CXFile file, size_t * size);
 CXSourceLocation    clang_getLocation (CXTranslationUnit tu, CXFile file, unsigned line, unsigned column);
-// OMITTED: CXSourceLocation    clang_getLocationForOffset (CXTranslationUnit tu, CXFile file, unsigned offset);
+CXSourceLocation    clang_getLocationForOffset (CXTranslationUnit tu, CXFile file, unsigned offset);
 // OMITTED: CXSourceRangeList * clang_getSkippedRanges (CXTranslationUnit tu, CXFile file);
 // OMITTED: CXSourceRangeList * clang_getAllSkippedRanges (CXTranslationUnit tu);
 unsigned            clang_getNumDiagnostics (CXTranslationUnit Unit);

@@ -20,7 +20,9 @@ static inline void wrap_getLocation(CXTranslationUnit tu, CXFile file, unsigned 
   *result = clang_getLocation(tu, file, line, column);
 }
 
-/* OMITTED: CXSourceLocation    clang_getLocationForOffset (CXTranslationUnit tu, CXFile file, unsigned offset); */
+static inline void wrap_getLocationForOffset(CXTranslationUnit tu, CXFile file, unsigned offset, CXSourceLocation * result) {
+  *result = clang_getLocationForOffset(tu, file, offset);
+}
 
 /* OMITTED: CXSourceRangeList * clang_getSkippedRanges (CXTranslationUnit tu, CXFile file); */
 
