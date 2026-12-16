@@ -56,6 +56,7 @@ module Clang.LowLevel.Core (
   , clang_getNumDiagnostics
   , clang_getDiagnostic
   , clang_getFileContents
+  , clang_getFileSize
     -- * Diagnostic reporting
   , CXDiagnostic
   , CXDiagnosticSet
@@ -2049,6 +2050,26 @@ clang_getFileContents unit file = liftIO $
         -- that peekCStringLen + Text.pack would allocate.
         bs <- ByteString.unsafePackCStringLen (ptr, fromIntegral size)
         pure . Just $ Text.Encoding.decodeUtf8 bs
+
+-- | Retrieve the size (in number of bytes) for the given file
+--
+-- Returns 'Nothing' if the file is not loaded.
+--
+-- This function is implemented using the @clang_getFileContents@ C function.
+--
+-- <https://clang.llvm.org/doxygen/group__CINDEX.html#ga66e2b8da5d762063c3ff3f44bf1071a7>
+clang_getFileSize ::
+     MonadIO m
+  => CXTranslationUnit -> CXFile -> m (Maybe CSize)
+clang_getFileSize unit file = liftIO $
+    alloca $ \sizePtr -> do
+      cptr <- nowrapper_getFileContents unit file sizePtr
+      let ptr = unConstPtr cptr
+      if ptr == nullPtr then
+        pure Nothing
+      else do
+        size <- peek sizePtr
+        pure $ Just size
 
 {-------------------------------------------------------------------------------
   Debugging
