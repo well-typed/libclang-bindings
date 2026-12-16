@@ -221,6 +221,10 @@ module Clang.LowLevel.Core (
   , clang_getFileName
   , clang_File_isEqual
   , clang_File_tryGetRealPathName
+    -- * Miscellaneous utility functions
+  , clang_getInclusions
+  , CXSourceLocationArray
+  , index_CXSourceLocationArray
     -- * Debugging
   , clang_breakpoint
     -- * Exceptions
@@ -1959,7 +1963,7 @@ clang_getLocation unit file line col = liftIO $
     preallocate_ $ wrap_getLocation unit file line col
 
 -- | Retrieves the source location associated with a given file/line/column in a
--- particular translation unit. 
+-- particular translation unit.
 --
 -- <https://clang.llvm.org/doxygen/group__CINDEX.html#gab6f5b1cc0761131ccfd1dc8cdca1f6d8>
 clang_getLocationForOffset ::
@@ -2084,6 +2088,105 @@ clang_getFileSize unit file = liftIO $
       else do
         size <- peek sizePtr
         pure $ Just size
+
+{-------------------------------------------------------------------------------
+  Miscellaneous utility functions
+
+  <https://clang.llvm.org/doxygen/group__CINDEX__MISC.html>
+-------------------------------------------------------------------------------}
+
+-- | Visitor invoked for each included file
+--
+-- This is an internal type.
+--
+-- <https://clang.llvm.org/doxygen/group__CINDEX__MISC.html#ga075c50e5cf912f15d902cff864ea7d13>
+type WrapCXInclusionVisitor =
+     CXFile                -- ^ @included_file@: The included file
+  -> Ptr CXSourceLocation_ -- ^ @inclusion_stack@: The stack of included files
+  -> CUInt                 -- ^ @include_len@: The length of the stack
+  -> IO ()
+
+foreign import ccall "wrapper" mkWrapCXInclusionVisitor ::
+     WrapCXInclusionVisitor -> IO (FunPtr WrapCXInclusionVisitor)
+
+-- /NOTE/: This is marked @safe@ rather than @unsafe@ as this calls back into
+-- Haskell.
+foreign import capi safe "clang_wrappers.h wrap_getInclusions" wrap_getInclusions ::
+     CXTranslationUnit -> FunPtr WrapCXInclusionVisitor -> IO ()
+
+-- | Visit the set of preprocessor inclusions in a translation unit.
+--
+-- The visitor function is called with the provided data for every included
+-- file. This does not include headers included by the PCH file (unless one is
+-- inspecting the inclusions in the PCH file itself).
+--
+-- <https://clang.llvm.org/doxygen/group__CINDEX__MISC.html#ga4363bd8c203ca2b5dfc23c5765695d60>
+clang_getInclusions ::
+     CXTranslationUnit
+  -> (  CXFile                -- ^ @included_file@: The included file
+     -> CXSourceLocationArray -- ^ @inclusion_stack@: The stack of included files
+     -> CUInt                 -- ^ @include_len@: The length of the stack
+     -> IO ()
+     )
+     -- ^ Visitor invoked for each file in a translation unit (used with
+     -- clang_getInclusions()).
+     --
+     -- This visitor function will be invoked by clang_getInclusions() for each
+     -- file included (either at the top-level or by #include directives) within
+     -- a translation unit. The first argument is the file being included, and
+     -- the second and third arguments provide the inclusion stack. The array is
+     -- sorted in order of immediate inclusion. For example, the first element
+     -- refers to the location that included 'included_file'.
+     --
+     -- /NOTE/: We omit the @client_data@ argument from @libclang@, as it is not
+     -- needed in Haskell (the IO action can have arbitrary data in its
+     -- closure).
+     --
+     -- The visitor will be called on each included file as long as no exception
+     -- is raised. If an exception is raised before all included files are
+     -- visited, then 'clang_getInclusions' will not visit the remaining files.
+     --
+     -- <https://clang.llvm.org/doxygen/group__CINDEX__MISC.html#ga075c50e5cf912f15d902cff864ea7d13>
+  -> IO ()
+clang_getInclusions unit visitor = liftIO $ do
+    -- Reference cell for a possible exception thrown by 'visitor'.
+    --
+    -- NOTE: Haskell exceptions are not propagated from callbacks through
+    -- calling C code to calling Haskell code. Exceptions in callbacks have to
+    -- be caught and communicated manually to the calling Haskell code. Hence,
+    -- we use @eRef@.
+    eRef :: IORef (Maybe ExactException) <- newIORef Nothing
+    bracket (mkWrapCXInclusionVisitor (aux eRef)) freeHaskellFunPtr $ \visitorPtr ->
+      wrap_getInclusions unit visitorPtr
+    -- If a visitor callback threw an exception, rethrow it here in the calling
+    -- Haskell code.
+    readIORef eRef >>= \case
+      Nothing  -> return ()
+      Just exc -> throwExact exc
+  where
+    -- | Add exception handling to the visitor
+    --
+    -- As soon as a visitor throws an exception, we store it in @eRef@.
+    -- Subsequent visitors will short-cut.
+    aux :: IORef (Maybe ExactException) -> WrapCXInclusionVisitor
+    aux eRef includedFile inclusionStack includeLen = do
+        readIORef eRef >>= \case
+          Just{}  -> pure ()
+          Nothing -> try visitor' >>= \case
+            Left exc -> writeIORef eRef (Just (exc :: ExactException))
+            Right () -> pure ()
+      where
+        visitor' = visitor includedFile (CXSourceLocationArray inclusionStack) includeLen
+
+-- | An array of source locations
+newtype CXSourceLocationArray = CXSourceLocationArray (Ptr CXSourceLocation_)
+
+-- | Index source location array
+--
+-- We do not verify bounds (nor that the array has not already been disposed).
+index_CXSourceLocationArray :: CXSourceLocationArray -> CUInt -> IO CXSourceLocation
+index_CXSourceLocationArray (CXSourceLocationArray array) i = CXSourceLocation <$>
+    copyToHaskellHeap (array `plusPtr` (fromIntegral i * knownSize @CXSourceLocation_))
 
 {-------------------------------------------------------------------------------
   Debugging

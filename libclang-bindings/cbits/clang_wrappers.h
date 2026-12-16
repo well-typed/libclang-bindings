@@ -25,6 +25,8 @@
 /**
  * Traversing the AST with cursors
  *
+ * <https://clang.llvm.org/doxygen/group__CINDEX__CURSOR__TRAVERSAL.html>
+ *
  * NOTE: The visitor is passed the two cursors as pointers, but those pointers
  * are pointers to the /stack/. If these pointers can outlive their scope, then
  * the visitor should copy them to the heap.
@@ -40,6 +42,8 @@ static inline unsigned wrap_visitChildren(const CXCursor* parent, WrapCXCursorVi
 
 /**
  * Type information for CXCursors
+ *
+ * <https://clang.llvm.org/doxygen/group__CINDEX__TYPES.html>
  */
 
 static inline enum CXTypeKind wrap_cxtKind(const CXType* type) {
@@ -74,6 +78,31 @@ static inline void wrap_getUnqualifiedType(const CXType* CT, CXType* result) {
     #if CINDEX_VERSION_MINOR >= 63
         *result = clang_getUnqualifiedType(*CT);
     #endif
+}
+
+/**
+ * Miscellaneous utility functions
+ *
+ * <https://clang.llvm.org/doxygen/group__CINDEX__MISC.html>
+ */
+
+// `CXInclusionVisitor` without `CXClientData`
+//
+// This is the visitor function type that we will use in Haskell. We do not need
+// the `CXClientData` argument in Haskell, because the IO action can have
+// arbitrary data in its closure.
+typedef void (*WrapCXInclusionVisitor)(CXFile included_file, CXSourceLocation * inclusion_stack, unsigned include_len);
+
+// Convert a `WrapCXInclusionVisitor` to a `CXInclusionVisitor`
+//
+// Even if we use `WrapCXInclusionVisitor` in Haskell, `clang_getInclusions`
+// still expects a `CXInclusionVisitor`.
+//
+// NOTE: the `CXClientData` argument should store a `WrapCXInclusionVisitor`.
+void wrap_CXInclusionVisitor(CXFile included_file, CXSourceLocation * inclusion_stack, unsigned include_len, CXClientData client_data);
+
+static inline void wrap_getInclusions(CXTranslationUnit tu, WrapCXInclusionVisitor visitor) {
+  clang_getInclusions(tu, &wrap_CXInclusionVisitor, visitor);
 }
 
 /**
