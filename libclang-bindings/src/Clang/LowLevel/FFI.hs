@@ -43,7 +43,8 @@ foreign import capi unsafe "clang_wrappers.h clang_getFileContents"
 foreign import capi unsafe "clang_wrappers.h"
   wrap_getLocation :: CXTranslationUnit -> CXFile -> CUInt -> CUInt -> W CXSourceLocation_ -> IO ()
 
--- OMITTED: CXSourceLocation    clang_getLocationForOffset (CXTranslationUnit tu, CXFile file, unsigned offset);
+foreign import capi unsafe "clang_wrappers.h"
+  wrap_getLocationForOffset :: CXTranslationUnit -> CXFile -> CUInt -> W CXSourceLocation_ -> IO ()
 
 -- OMITTED: CXSourceRangeList * clang_getSkippedRanges (CXTranslationUnit tu, CXFile file);
 
